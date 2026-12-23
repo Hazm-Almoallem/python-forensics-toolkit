@@ -24,6 +24,8 @@ MD5_RE = re.compile(r"\b[a-fA-F0-9]{32}\b")
 SHA1_RE = re.compile(r"\b[a-fA-F0-9]{40}\b")
 SHA256_RE = re.compile(r"\b[a-fA-F0-9]{64}\b")
 
+TRAILING_PUNCT = ".,;:!?"
+
 
 def _valid_ip(ip: str) -> bool:
     return all(0 <= int(part) <= 255 for part in ip.split("."))
@@ -35,16 +37,17 @@ def defang(text: str) -> str:
 
 def extract_iocs(text: str) -> Dict[str, List[str]]:
     ips: Set[str] = {ip for ip in IP_RE.findall(text) if _valid_ip(ip)}
-    urls: Set[str] = set(URL_RE.findall(text))
+
+    # إزالة علامات الترقيم الملتصقة بنهاية الرابط مثل النقطة أو الفاصلة
+    urls: Set[str] = {u.rstrip(TRAILING_PUNCT) for u in URL_RE.findall(text)}
+
     domains: Set[str] = set(DOMAIN_RE.findall(text))
     # استبعاد العناوين التي هي أصلاً IPs من قائمة النطاقات
     domains = {d for d in domains if d not in ips and not IP_RE.fullmatch(d)}
 
     md5s = set(MD5_RE.findall(text))
-    sha1s = set(SHA1_RE.findall(text))
+    sha1s = {h for h in SHA1_RE.findall(text) if len(h) == 40}
     sha256s = set(SHA256_RE.findall(text))
-    # إزالة التداخل (sha1 ضمن sha256 قد يظهر)
-    sha1s = {h for h in sha1s if len(h) == 40}
 
     return {
         "ipv4": sorted(ips),
