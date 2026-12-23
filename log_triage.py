@@ -27,9 +27,10 @@ WEB_LOG_RE = re.compile(
     r'"(?P<method>[A-Z]+) (?P<path>\S+)[^"]*" '
     r'(?P<status>\d{3})'
 )
-# سطر مصادقة تقليدي
+# سطر مصادقة تقليدي — يستخدم lookaheads ليتجاهل ترتيب ظهور الكلمة المفتاحية والـ IP
 AUTH_FAIL_RE = re.compile(
-    r'(?P<ip>\d{1,3}(?:\.\d{1,3}){3}).*?(?:Failed password|authentication failure|Invalid user)',
+    r'(?=.*(?:Failed password|authentication failure|Invalid user))'
+    r'(?=.*(?P<ip>\d{1,3}(?:\.\d{1,3}){3}))',
     re.IGNORECASE,
 )
 
